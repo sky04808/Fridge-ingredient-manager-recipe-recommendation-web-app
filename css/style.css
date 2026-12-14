@@ -17,7 +17,7 @@
   --panel: #ffffff;
   --ink: #172a33;
   --ink-2: #4a5d66;
-  --muted: #7f9099;
+  --muted: #586c75; /* 배경 위 글자 대비 4.5:1 이상 (이전 #7f9099는 2.9:1) */
   --line: #d9e3e2;
   --line-soft: #e8efee;
   --yolk: #ffc93a;
@@ -3489,5 +3489,227 @@ svg.i {
   }
   .card-body {
     padding: 12px 18px 18px;
+  }
+}
+
+/* =====================================================================
+   모바일 앱 다듬기 (PWA · 앱 포장 대비)
+   - 노치·홈 표시줄(안전 영역)을 피해서 배치
+   - 손가락으로 누르는 곳은 44px 이상
+   - 누를 때 바로 반응이 보이게
+   - 입력창 글씨 16px (아이폰에서 입력할 때 화면이 확대되는 것 방지)
+   - 등록 창은 화면 아래에서 올라오는 시트로
+   ===================================================================== */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --press: 0.12s ease;
+}
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+body {
+  -webkit-tap-highlight-color: transparent;
+}
+.shell {
+  min-height: 100dvh;
+}
+
+/* 누를 때 반응: 크기만 살짝 줄여서 주변 배치는 흔들리지 않게 */
+.primary-button,
+.small-button,
+.calendar-navigation button,
+.quick-dates button,
+.tile-cart,
+.close-button,
+.sp-close,
+.modal-actions button,
+.menu button {
+  transition:
+    transform var(--press),
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+.primary-button:active,
+.small-button:active,
+.calendar-navigation button:active,
+.quick-dates button:active,
+.tile-cart:active,
+.close-button:active,
+.sp-close:active,
+.modal-actions button:active,
+.menu button:active {
+  transform: scale(0.96);
+}
+.recipe-card:active,
+.food-card:active,
+.memo li button:active {
+  opacity: 0.75;
+}
+
+@media (max-width: 800px) {
+  /* 상단: 노치 아래로 */
+  .topbar {
+    padding-top: calc(14px + var(--safe-top));
+    padding-left: calc(16px + var(--safe-left));
+    padding-right: calc(16px + var(--safe-right));
+  }
+  .topbar .primary-button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 11px;
+    justify-content: center;
+  }
+  .content {
+    padding-left: calc(14px + var(--safe-left));
+    padding-right: calc(14px + var(--safe-right));
+    padding-bottom: calc(104px + var(--safe-bottom));
+  }
+
+  /* 하단 메뉴: 홈 표시줄 위로, 글자는 조금 크게 */
+  .menu {
+    bottom: calc(10px + var(--safe-bottom));
+    left: calc(10px + var(--safe-left));
+    right: calc(10px + var(--safe-right));
+  }
+  .menu button {
+    font-size: 11.5px;
+    font-weight: 700;
+  }
+  #toast {
+    bottom: calc(90px + var(--safe-bottom));
+  }
+
+  /* 입력창 16px: 아이폰 자동 확대 방지 */
+  input,
+  select,
+  textarea,
+  .tb-search input,
+  .recipe-tools input,
+  .toolbar select,
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    font-size: 16px;
+  }
+  .toolbar select {
+    min-height: 44px;
+  }
+  .brand,
+  .primary-button,
+  .small-button {
+    min-height: 44px;
+  }
+
+  /* 누르는 영역 44px 이상 */
+  .close-button,
+  .sp-close {
+    width: 44px;
+    height: 44px;
+  }
+  .calendar-navigation button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .quick-dates button {
+    min-height: 40px;
+    padding: 8px 14px;
+  }
+  .tile-cart {
+    width: 44px;
+    height: 44px;
+  }
+  .note-line .erase {
+    width: 44px;
+    height: 44px;
+    margin-right: -6px;
+  }
+  .memo li button {
+    min-height: 44px;
+  }
+  .seg button {
+    min-height: 44px;
+  }
+  /* 글자 링크·밑줄 탭은 모양은 그대로 두고 누르는 범위만 넓힘 */
+  .seg button,
+  .chip-btn,
+  .link-button,
+  .memo-add {
+    position: relative;
+  }
+  .seg button::after,
+  .chip-btn::after,
+  .link-button::after,
+  .memo-add::after {
+    content: "";
+    position: absolute;
+    inset: -10px -8px;
+  }
+  .seg button::after {
+    inset: 0 -9px;
+  }
+
+  /* 옆 패널: 노치·홈 표시줄 피하기 */
+  .side-panel {
+    padding-top: var(--safe-top);
+  }
+  .sp-foot {
+    padding-bottom: calc(20px + var(--safe-bottom));
+  }
+
+  /* 등록 창: 아래에서 올라오는 시트 */
+  .modal-overlay {
+    align-items: flex-end;
+    padding: 0;
+    padding-top: calc(24px + var(--safe-top));
+  }
+  .modal {
+    max-width: none;
+    max-height: 100%;
+    border-radius: var(--r-xl) var(--r-xl) 0 0;
+    padding: 30px 20px 0;
+    padding-left: calc(20px + var(--safe-left));
+    padding-right: calc(20px + var(--safe-right));
+    animation: sheet-up 0.24s cubic-bezier(0.2, 0.8, 0.2, 1);
+    overscroll-behavior: contain;
+  }
+  .modal::before {
+    content: "";
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    width: 40px;
+    height: 5px;
+    margin-left: -20px;
+    border-radius: 999px;
+    background: var(--line);
+  }
+  /* 저장·취소 버튼은 시트 아래에 붙어 있게 (긴 내용을 내려도 항상 보임) */
+  .modal-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    margin: 20px -20px 0;
+    padding: 12px 20px calc(14px + var(--safe-bottom));
+    background: var(--panel);
+    border-top: 1px solid var(--line-soft);
+  }
+  .modal-actions button {
+    min-height: 48px;
+    flex: 1;
+    justify-content: center;
+  }
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(40%);
+    opacity: 0.4;
+  }
+  to {
+    transform: none;
+    opacity: 1;
   }
 }

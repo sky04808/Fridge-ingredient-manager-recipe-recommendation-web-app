@@ -2,7 +2,15 @@
 <html lang="ko">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <!-- 모바일 앱처럼 보이게: 상태 표시줄 색, 홈 화면 추가 시 이름, 전화번호 자동 링크 끄기 -->
+    <meta name="theme-color" content="#eaf1ef" />
+    <meta name="color-scheme" content="light" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="알뜰 냉장고" />
+    <meta name="format-detection" content="telephone=no" />
     <title>알뜰 냉장고</title>
     <!-- 글꼴: 제목·숫자 Jua, 본문 SUIT, 냉장고 메모 나눔손글씨 펜, 대체 글꼴 Pretendard -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -227,8 +235,8 @@
                   </div>
                   <div class="calendar-navigation">
                     <button onclick="goToToday()">오늘</button
-                    ><button onclick="mealNav(-1)" aria-label="이전">‹</button
-                    ><button onclick="mealNav(1)" aria-label="다음">›</button>
+                    ><button onclick="mealNav(-1)" aria-label="이전 기간">‹</button
+                    ><button onclick="mealNav(1)" aria-label="다음 기간">›</button>
                   </div>
                 </div>
                 <div id="mealBody"></div>
@@ -282,7 +290,7 @@
     <!-- 식재료 등록 창: 어느 화면에서든 열림 (12주차(1) 6번) -->
     <div id="foodModal" class="modal-overlay">
       <div class="modal">
-        <button class="close-button" onclick="closeModal('foodModal')">×</button>
+        <button class="close-button" aria-label="닫기" onclick="closeModal('foodModal')">×</button>
         <h2 id="foodModalTitle" class="modal-title">식재료 등록</h2>
         <div class="add-method-grid" id="addMethodGrid">
           <button type="button" class="add-method active" onclick="changeAddMethod('direct', this)">
@@ -374,7 +382,7 @@
     <!-- 식단 편집 -->
     <div id="mealModal" class="modal-overlay">
       <div class="modal">
-        <button class="close-button" onclick="closeModal('mealModal')">×</button>
+        <button class="close-button" aria-label="닫기" onclick="closeModal('mealModal')">×</button>
         <h2 class="modal-title">식단 편집</h2>
         <div id="mealDate" class="hint" style="margin: -12px 0 16px; font-size: 14px"></div>
         <div class="form-group">
@@ -401,7 +409,7 @@
     <!-- 레시피 → 식단표 추가 -->
     <div id="addMealModal" class="modal-overlay">
       <div class="modal">
-        <button class="close-button" onclick="closeModal('addMealModal')">×</button>
+        <button class="close-button" aria-label="닫기" onclick="closeModal('addMealModal')">×</button>
         <h2 class="modal-title">식단표에 추가</h2>
         <div id="addMealName" class="hint" style="margin: -12px 0 16px; font-size: 14px"></div>
         <div class="form-row">
