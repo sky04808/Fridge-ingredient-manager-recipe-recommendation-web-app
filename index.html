@@ -342,7 +342,7 @@
         <form id="directFoodForm" onsubmit="saveFood(event)">
           <input type="hidden" id="foodId" />
           <div class="form-group">
-            <label for="foodName">식재료 이름 *</label><input id="foodName" required placeholder="예: 계란" />
+            <label for="foodName">식재료 이름 *</label><input id="foodName" required placeholder="예: 계란" oninput="onFoodNameInput()" />
           </div>
           <div class="form-row three">
             <div class="form-group">
@@ -362,14 +362,23 @@
             </div>
           </div>
           <div class="form-group">
-            <label for="foodExpiry">유통기한 *</label><input id="foodExpiry" type="date" required />
+            <label for="foodExpiry">유통기한 *</label><input id="foodExpiry" type="date" required oninput="markExpiryTouched()" />
             <div class="quick-dates">
               <button type="button" onclick="setExpiry(0)">오늘</button
               ><button type="button" onclick="setExpiry(3)">3일 후</button
               ><button type="button" onclick="setExpiry(7)">1주 후</button
               ><button type="button" onclick="setExpiry(14)">2주 후</button
-              ><button type="button" onclick="setExpiry(30)">1달 후</button>
+              ><button type="button" onclick="setExpiry(30)">1달 후</button
+              ><label class="date-photo-button" title="포장지에 찍힌 날짜를 사진으로 읽어요"
+                >📷 포장지 날짜 찍기<input
+                  id="expiryPhoto"
+                  type="file"
+                  accept="image/*"
+                  capture="environment"
+                  onchange="readExpiryPhoto(this)"
+              /></label>
             </div>
+            <div id="expiryHint" class="hint" aria-live="polite"></div>
           </div>
           <div class="modal-actions">
             <button type="button" class="secondary-button" onclick="closeModal('foodModal')">취소</button
@@ -434,6 +443,7 @@
     <div id="toast"></div>
 
     <script src="js/recipes-data.js"></script>
+    <script src="js/shelf-life.js"></script>
     <script src="js/app.js"></script>
   </body>
 </html>
