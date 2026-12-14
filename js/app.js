@@ -484,6 +484,7 @@ function openAddModal() {
   );
   document.getElementById("foodCategory").value = "채소";
   document.getElementById("foodStorage").value = defaultStorage("채소");
+  resetExpiryAuto(false);
   changeAddMethod("direct", document.querySelector(".add-method"));
   document.getElementById("foodModal").classList.add("show");
   hideSearch();
@@ -500,6 +501,88 @@ function setExpiry(days) {
   const d = todayDate();
   d.setDate(d.getDate() + days);
   document.getElementById("foodExpiry").value = keyOf(d);
+  markExpiryTouched();
+}
+
+/* ===== 유통기한 자동 채우기 =====
+ * 새 재료를 등록할 때 이름을 치면 카테고리 · 보관 위치 · 유통기한을 알아서 채웁니다.
+ * 사용자가 직접 고른 칸은 그 뒤로 건드리지 않습니다. 기준표는 js/shelf-life.js */
+const autoFill = { expiry: true, category: true, storage: true };
+// editing=true(수정 창)이면 기존 값을 지키기 위해 자동 채우기를 끔
+function resetExpiryAuto(editing) {
+  autoFill.expiry = autoFill.category = autoFill.storage = !editing;
+  setExpiryHint("");
+}
+function setExpiryHint(text) {
+  document.getElementById("expiryHint").textContent = text;
+}
+function markExpiryTouched() {
+  autoFill.expiry = false;
+  setExpiryHint("");
+}
+function onFoodNameInput() {
+  if (document.getElementById("foodId").value) return;
+  const name = document.getElementById("foodName").value.trim();
+  const catEl = document.getElementById("foodCategory"),
+    stEl = document.getElementById("foodStorage");
+  if (autoFill.category) {
+    const g = guessCategory(name);
+    catEl.value = name && g !== "기타" ? g : "채소";
+  }
+  if (autoFill.storage) stEl.value = suggestStorage(name, defaultStorage(catEl.value));
+  autoFillExpiry();
+}
+function autoFillExpiry() {
+  if (!autoFill.expiry || document.getElementById("foodId").value) return;
+  const name = document.getElementById("foodName").value.trim(),
+    category = document.getElementById("foodCategory").value,
+    storage = document.getElementById("foodStorage").value,
+    expEl = document.getElementById("foodExpiry");
+  const r = name && suggestShelfLife(name, storage, category);
+  if (!r) {
+    expEl.value = "";
+    setExpiryHint("");
+    return;
+  }
+  const d = todayDate();
+  d.setDate(d.getDate() + r.days);
+  expEl.value = keyOf(d);
+  const basis = r.source === "name" ? `${name} ${storage} 보관` : `${category} ${storage} 보관 기본값`;
+  setExpiryHint(
+    `✨ ${basis} 기준 약 ${r.days}일로 자동으로 넣었어요. ${r.note ? r.note + " " : ""}포장지에 날짜가 있으면 그 날짜로 바꿔 주세요.`,
+  );
+}
+function loadTesseract() {
+  if (window.Tesseract) return Promise.resolve();
+  return new Promise((res, rej) => {
+    const s = document.createElement("script");
+    s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
+    s.onload = res;
+    s.onerror = rej;
+    document.body.appendChild(s);
+  });
+}
+async function readExpiryPhoto(input) {
+  const file = input.files[0];
+  input.value = ""; // 같은 사진을 다시 골라도 동작하도록
+  if (!file) return;
+  setExpiryHint("📷 사진에서 날짜를 읽는 중이에요...");
+  try {
+    await loadTesseract();
+    const result = await Tesseract.recognize(file, "kor+eng");
+    const date = parseExpiryText(result.data.text, todayDate());
+    if (!date) {
+      setExpiryHint("");
+      toast("날짜를 찾지 못했어요. 날짜 부분만 가까이 찍거나 직접 입력해 주세요.");
+      return;
+    }
+    document.getElementById("foodExpiry").value = date;
+    autoFill.expiry = false;
+    setExpiryHint(`📷 사진에서 ${date.replaceAll("-", ".")}을(를) 읽었어요. 맞는지 한 번 확인해 주세요.`);
+  } catch (e) {
+    setExpiryHint("");
+    toast("사진을 읽지 못했어요. 인터넷 연결을 확인하거나 직접 입력해 주세요.");
+  }
 }
 function editFood(id) {
   const food = foods.find((f) => f.id === String(id));
@@ -513,6 +596,7 @@ function editFood(id) {
   document.getElementById("foodStorage").value = food.storage;
   document.getElementById("foodQuantity").value = food.quantity;
   document.getElementById("foodExpiry").value = food.expiry;
+  resetExpiryAuto(true);
   document.getElementById("foodModal").classList.add("show");
 }
 function saveFood(event) {
@@ -1339,7 +1423,7 @@ function buyChecked() {
   saveFoods();
   saveShop();
   renderAll();
-  toast(`${bought.length}개 재료를 냉장고에 넣었어요. 유통기한은 7일 뒤로 넣었으니 확인해 주세요.`);
+  toast(`${bought.length}개 재료를 냉장고에 넣었어요. 유통기한은 재료별 보통 보관기간으로 넣었으니 확인해 주세요.`);
 }
 
 /* ===== 상단 검색 ===== */
@@ -1423,9 +1507,9 @@ function searchInFridge() {
 
 /* ===== 영수증 · 음성 등록 ===== */
 function guessCategory(name) {
-  if (/상추|배추|양파|당근|감자|토마토|오이|마늘|대파|고추|김치/.test(name)) return "채소";
-  if (/소고기|돼지고기|삼겹살|닭|고기|햄|베이컨/.test(name)) return "육류";
-  if (/새우|오징어|고등어|생선|연어|문어|조개/.test(name)) return "해산물";
+  if (/상추|배추|양파|당근|감자|토마토|오이|마늘|대파|고추(?!장)|김치|두부|버섯|호박|브로콜리|시금치|콩나물|숙주|파프리카|무우|깻잎|부추|가지/.test(name)) return "채소";
+  if (/소고기|돼지고기|삼겹살|목살|닭|고기|햄|베이컨|소시지/.test(name)) return "육류";
+  if (/새우|오징어|고등어|생선|연어|문어|조개|어묵|멸치|굴(?!소스)|홍합|갈치/.test(name)) return "해산물";
   if (/우유|치즈|요거트|요구르트|버터|계란|달걀/.test(name)) return "유제품";
   if (/사과|배|바나나|딸기|포도|오렌지|귤/.test(name)) return "과일";
   if (/소금|설탕|간장|고추장|된장|식초|참기름|후추|식용유/.test(name)) return "조미료";
@@ -1433,24 +1517,28 @@ function guessCategory(name) {
   if (/냉동|만두/.test(name)) return "냉동식품";
   return "기타";
 }
-function futureDate() {
+function futureDate(days = 7) {
   const d = todayDate();
-  d.setDate(d.getDate() + 7);
+  d.setDate(d.getDate() + days);
   return keyOf(d);
 }
+// 영수증 · 음성 · 장보기로 넣는 재료도 재료별 기본 보관기간으로 유통기한을 채움
 function addFoodByName(name, quantity = "1개") {
   name = name.trim();
   if (!name) return false;
   const category = guessCategory(name);
-  foods.push({
+  const storage = suggestStorage(name, defaultStorage(category));
+  const r = suggestShelfLife(name, storage, category);
+  const item = {
     id: String(Date.now() + Math.random()),
     name,
     category,
-    storage: defaultStorage(category),
+    storage,
     quantity: quantity || "1개",
-    expiry: futureDate(),
-  });
-  return true;
+    expiry: futureDate(r ? r.days : 7),
+  };
+  foods.push(item);
+  return item;
 }
 async function scanReceipt() {
   const file = document.getElementById("receiptImage").files[0];
@@ -1461,15 +1549,7 @@ async function scanReceipt() {
   const box = document.getElementById("receiptText");
   box.value = "영수증을 읽는 중입니다...";
   try {
-    if (!window.Tesseract) {
-      const s = document.createElement("script");
-      s.src = "https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js";
-      document.body.appendChild(s);
-      await new Promise((res, rej) => {
-        s.onload = res;
-        s.onerror = rej;
-      });
-    }
+    await loadTesseract();
     const result = await Tesseract.recognize(file, "kor+eng");
     box.value = result.data.text.trim();
   } catch (e) {
@@ -1502,7 +1582,7 @@ function addReceiptFoods() {
   saveFoods();
   renderAll();
   closeModal("foodModal");
-  toast(`${count}개 항목을 등록했어요. 유통기한(7일 후)을 확인해주세요.`);
+  toast(`${count}개 항목을 등록했어요. 유통기한은 재료별 보통 보관기간으로 넣었으니 확인해주세요.`);
 }
 let voiceRecognition = null;
 function startVoiceRecognition() {
@@ -1544,11 +1624,11 @@ function addVoiceFood() {
     toast("먼저 음성 인식을 하거나 이름을 입력해주세요.");
     return;
   }
-  addFoodByName(name, q);
+  const item = addFoodByName(name, q);
   saveFoods();
   renderAll();
   closeModal("foodModal");
-  toast(`'${name}'을(를) 등록했어요. 유통기한(7일 후)을 확인해주세요.`);
+  toast(`'${name}'을(를) 등록했어요. 유통기한(${item.expiry.replaceAll("-", ".")})을 확인해주세요.`);
 }
 
 /* ===== 시작 ===== */
@@ -1557,8 +1637,14 @@ function addVoiceFood() {
   document.getElementById("categoryFilter").innerHTML = '<option value="">전체</option>' + opts;
   document.getElementById("foodCategory").innerHTML = opts;
   document.getElementById("foodCategory").addEventListener("change", (e) => {
-    if (!document.getElementById("foodId").value)
+    autoFill.category = false;
+    if (!document.getElementById("foodId").value && autoFill.storage)
       document.getElementById("foodStorage").value = defaultStorage(e.target.value);
+    autoFillExpiry();
+  });
+  document.getElementById("foodStorage").addEventListener("change", () => {
+    autoFill.storage = false;
+    autoFillExpiry();
   });
   document.getElementById("recipeNames").innerHTML = recipes
     .map((r) => `<option value="${esc(r.name)}">`)

@@ -2541,6 +2541,26 @@ svg.i {
   font-weight: 800;
   color: var(--ink-2);
 }
+.date-photo-button {
+  position: relative;
+  border-radius: 999px;
+  padding: 6px 13px;
+  font-size: 13px;
+  font-weight: 800;
+  background: var(--yolk);
+  color: var(--ink);
+  cursor: pointer;
+}
+.date-photo-button input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  cursor: pointer;
+}
+#expiryHint:empty {
+  display: none;
+}
 .quick-dates button:hover {
   background: var(--yolk);
   color: var(--ink);
@@ -3614,9 +3634,12 @@ body {
     min-width: 44px;
     min-height: 44px;
   }
-  .quick-dates button {
+  .quick-dates button,
+  .date-photo-button {
     min-height: 40px;
     padding: 8px 14px;
+    display: inline-flex;
+    align-items: center;
   }
   .tile-cart {
     width: 44px;
