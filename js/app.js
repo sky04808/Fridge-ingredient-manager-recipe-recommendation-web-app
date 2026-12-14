@@ -514,7 +514,8 @@ function resetExpiryAuto(editing) {
   setExpiryHint("");
 }
 function setExpiryHint(text) {
-  document.getElementById("expiryHint").textContent = text;
+  const el = document.getElementById("expiryHint");
+  if (el) el.textContent = text;
 }
 function markExpiryTouched() {
   autoFill.expiry = false;
@@ -1527,8 +1528,10 @@ function addFoodByName(name, quantity = "1개") {
   name = name.trim();
   if (!name) return false;
   const category = guessCategory(name);
-  const storage = suggestStorage(name, defaultStorage(category));
-  const r = suggestShelfLife(name, storage, category);
+  // 배포 직후 예전 파일이 섞여 shelf-life.js가 없어도 등록은 되도록
+  const hasTable = typeof suggestShelfLife === "function";
+  const storage = hasTable ? suggestStorage(name, defaultStorage(category)) : defaultStorage(category);
+  const r = hasTable ? suggestShelfLife(name, storage, category) : null;
   const item = {
     id: String(Date.now() + Math.random()),
     name,
